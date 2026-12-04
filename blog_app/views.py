@@ -1,8 +1,13 @@
 from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse
 from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.views.decorators.http import require_POST
+
+from .forms import RegistrationForm, LoginForm
 from .models import About, Blog, Category
 
 # Create your views here.
@@ -88,3 +93,51 @@ def search_suggestions(request):
             ]
         }
     )
+
+def registerView(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+
+    form = RegistrationForm(
+        request.POST if request.method == "POST" else None
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Registration successful. You can now log in.")
+        return redirect("login")
+
+    return render(request, "blog_app/register.html", {"form": form})
+
+
+def loginView(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+
+    form = LoginForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
+        usernames = list(
+            User.objects.filter(email__iexact=email)
+            .values_list("username", flat=True)[:2]
+        )
+        user = None
+        if len(usernames) == 1:
+            user = authenticate(
+                request,
+                username=usernames[0],
+                password=form.cleaned_data["password"],
+            )
+
+        if user is not None:
+            login(request, user)
+            return redirect("home")
+
+        form.add_error(None, "Invalid email or password.")
+
+    return render(request, "blog_app/login.html", {"form": form})
+
+
+@require_POST
+def logoutView(request):
+    logout(request)
+    return redirect("home")

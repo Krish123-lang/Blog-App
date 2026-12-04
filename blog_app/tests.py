@@ -63,6 +63,108 @@ class BlogStatusTests(SimpleTestCase):
         self.assertEqual(status_field.clean("Published", None), "Published")
 
 
+class AuthenticationFlowTests(TestCase):
+    password = "Strong-Unique-Passphrase-9842!"
+
+    def test_registration_creates_user_and_redirects_to_login(self):
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": "newmember",
+                "email": "newmember@example.com",
+                "password1": self.password,
+                "password2": self.password,
+            },
+        )
+
+        user = User.objects.get(username="newmember")
+        self.assertTrue(user.check_password(self.password))
+        self.assertRedirects(
+            response,
+            reverse("login"),
+            fetch_redirect_response=False,
+        )
+        self.assertContains(self.client.get(reverse("login")), "Registration successful")
+
+    def test_registration_rejects_duplicate_email_case_insensitively(self):
+        User.objects.create_user(
+            username="existingmember",
+            email="member@example.com",
+            password=self.password,
+        )
+
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": "anothermember",
+                "email": "MEMBER@example.com",
+                "password1": self.password,
+                "password2": self.password,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "An account with this email already exists.")
+        self.assertFalse(User.objects.filter(username="anothermember").exists())
+
+    def test_login_authenticates_by_email(self):
+        User.objects.create_user(
+            username="loginmember",
+            email="member@example.com",
+            password=self.password,
+        )
+
+        response = self.client.post(
+            reverse("login"),
+            {"email": "MEMBER@example.com", "password": self.password},
+        )
+
+        self.assertRedirects(response, reverse("home"))
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_login_rejects_invalid_password(self):
+        User.objects.create_user(
+            username="loginmember",
+            email="member@example.com",
+            password=self.password,
+        )
+
+        response = self.client.post(
+            reverse("login"),
+            {"email": "member@example.com", "password": "wrong-password"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Invalid email or password.")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_logout_requires_post_and_clears_session(self):
+        user = User.objects.create_user(
+            username="logoutmember",
+            email="member@example.com",
+            password=self.password,
+        )
+        self.client.force_login(user)
+
+        get_response = self.client.get(reverse("logout"))
+        self.assertEqual(get_response.status_code, 405)
+        self.assertIn("_auth_user_id", self.client.session)
+
+        post_response = self.client.post(reverse("logout"))
+        self.assertRedirects(post_response, reverse("home"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_authenticated_header_posts_logout_with_csrf(self):
+        user = User.objects.create_user(username="headeruser")
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("home"))
+
+        self.assertContains(response, 'action="/logout/"')
+        self.assertContains(response, 'method="post"')
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+
+
 class BlogSearchTests(TestCase):
     def setUp(self):
         self.author = User.objects.create_user(username="search-author")
@@ -146,11 +248,12 @@ class BlogDetailSidebarTests(TestCase):
         self.assertContains(response, 'class="blog-layout"')
         self.assertContains(response, 'class="sidebar"')
         self.assertContains(response, 'id="theme-toggle"')
-        self.assertContains(response, 'id="sidebar-search-input"')
+        self.assertContains(response, 'id="header-search-results"')
         self.assertContains(response, 'data-suggestions-url="/search/suggestions/"')
         self.assertContains(response, "Search")
         self.assertContains(response, "Categories")
         self.assertContains(response, "var(--bs-bg-1)")
+        self.assertContains(response, "color: var(--bs-link-color)")
         self.assertContains(
             response,
             f'href="{reverse("posts_by_category", args=[category.pk])}"',

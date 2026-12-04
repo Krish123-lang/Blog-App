@@ -127,7 +127,17 @@
               <div class="live-search-results bg-body border-keyline rounded" id="header-search-results" aria-live="polite" data-search-results hidden></div>
             </form>
 
-            <a class="btn-outline theme-secondary btn-sm" href="#">Sign up</a>
+            <div class="header-auth">
+              {% if not user.is_authenticated %}
+                <a class="btn-outline theme-secondary btn-sm" href="{% url 'login' %}">Login / Register</a>
+              {% else %}
+                <span class="header-user">Hello, {{ user.get_username }}</span>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button class="btn-outline theme-secondary btn-sm" type="submit">Logout</button>
+                </form>
+              {% endif %}
+            </div>
           </div>
         </div>
       </header>

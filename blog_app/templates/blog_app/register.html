@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<main class="container auth-container">
+  <section class="auth-card" aria-labelledby="register-title">
+    <header class="auth-card-header">
+      <h1 id="register-title">Create your account</h1>
+      <p>Join the conversation and explore the latest posts</p>
+    </header>
+    <div class="auth-card-body">
+      <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button class="btn-outline theme-secondary auth-submit" type="submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+    </div>
+  </section>
+</main>
+{% endblock content %}
