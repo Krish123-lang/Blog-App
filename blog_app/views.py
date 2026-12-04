@@ -20,16 +20,21 @@ def index(request):
 
 def posts_by_category(request, category_id):
     posts = Blog.objects.filter(status="Published", category=category_id)
+    categories = Category.objects.all()
     
     try:
         category = Category.objects.get(id=category_id)
     except Category.DoesNotExist:
         messages.error(request, "Category does not exist.")
-        return render(request, "blog_app/posts_by_category.html")
+        return render(
+            request,
+            "blog_app/posts_by_category.html",
+            context={"categories": categories},
+        )
 
     context = {
         "posts": posts,
         "category": category,
-        "categories": Category.objects.all(),
+        "categories": categories,
     }
     return render(request, "blog_app/posts_by_category.html", context=context)

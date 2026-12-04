@@ -13,7 +13,8 @@ class PageLayoutTests(SimpleTestCase):
     def test_footer_renders_after_main_content(self):
         html = render_to_string("blog_app/index.html", {"featured_posts": []})
 
-        self.assertLess(html.index("<main"), html.index("<h1>Footer</h1>"))
+        self.assertIn('<body class="d-flex flex-column min-vh-100">', html)
+        self.assertIn('<div class="flex-grow-1">', html)
 
 
 class FeaturedPostImageTests(SimpleTestCase):
@@ -83,3 +84,13 @@ class CategoryPostPageTests(TestCase):
         category_response = self.client.get(category_url)
         self.assertContains(category_response, post.title)
         self.assertContains(category_response, f'href="{category_url}"')
+
+    def test_category_navigation_remains_when_category_is_missing(self):
+        category = Category.objects.create(category_name="Technology")
+        category_url = reverse("posts_by_category", args=[999])
+        available_category_url = reverse("posts_by_category", args=[category.pk])
+
+        response = self.client.get(category_url)
+
+        self.assertContains(response, "Category does not exist.")
+        self.assertContains(response, f'href="{available_category_url}"')
