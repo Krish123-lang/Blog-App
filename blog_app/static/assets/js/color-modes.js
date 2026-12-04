@@ -1,23 +1,10 @@
-/*!
- * Color mode toggler for Bootstrap's docs (https://getbootstrap.com/)
- * Copyright 2011-2026 The Bootstrap Authors
- * Licensed under the Creative Commons Attribution 3.0 Unported License.
- */
-
 (() => {
   'use strict'
 
   const getStoredTheme = () => localStorage.getItem('theme')
   const setStoredTheme = theme => localStorage.setItem('theme', theme)
 
-  const getPreferredTheme = () => {
-    const storedTheme = getStoredTheme()
-    if (storedTheme) {
-      return storedTheme
-    }
-
-    return 'auto'
-  }
+  const getPreferredTheme = () => getStoredTheme() || 'auto'
 
   const resolveTheme = theme => {
     if (theme === 'auto') {
@@ -27,63 +14,50 @@
     return theme
   }
 
-  const setTheme = theme => {
-    const resolved = resolveTheme(theme)
-
-    if (document.documentElement.getAttribute('data-bs-theme') !== resolved) {
-      document.documentElement.setAttribute('data-bs-theme', resolved)
+  const updateThemeToggle = theme => {
+    const themeToggle = document.querySelector('#theme-toggle')
+    if (!themeToggle) {
+      return
     }
+
+    const nextTheme = theme === 'dark' ? 'light' : 'dark'
+    const icon = themeToggle.querySelector('use')
+    if (icon) {
+      icon.setAttribute('href', theme === 'dark' ? '#sun-fill' : '#moon-stars-fill')
+    }
+
+    themeToggle.setAttribute('aria-label', `Switch to ${nextTheme} mode`)
+    themeToggle.setAttribute('aria-pressed', String(theme === 'dark'))
+    themeToggle.title = `Switch to ${nextTheme} mode`
+  }
+
+  const setTheme = theme => {
+    const resolvedTheme = resolveTheme(theme)
+    document.documentElement.setAttribute('data-bs-theme', resolvedTheme)
+    updateThemeToggle(resolvedTheme)
   }
 
   setTheme(getPreferredTheme())
 
-  const showActiveTheme = (theme, focus = false) => {
-    const themeSwitcher = document.querySelector('#bd-theme')
-
-    if (!themeSwitcher) {
-      return
-    }
-
-    const activeThemeIcon = document.querySelector('.theme-icon-active use')
-    const btnToActive = document.querySelector(`[data-bs-theme-value="${theme}"]`)
-    const svgOfActiveBtn = btnToActive.querySelector('svg use').getAttribute('href')
-
-    document.querySelectorAll('[data-bs-theme-value]').forEach(element => {
-      element.classList.remove('active')
-      element.setAttribute('aria-pressed', 'false')
-    })
-
-    btnToActive.classList.add('active')
-    btnToActive.setAttribute('aria-pressed', 'true')
-    activeThemeIcon.setAttribute('href', svgOfActiveBtn)
-    themeSwitcher.setAttribute('aria-label', `Toggle theme (${btnToActive.dataset.bsThemeValue})`)
-
-    if (focus) {
-      themeSwitcher.focus()
-    }
-  }
-
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     const storedTheme = getStoredTheme()
-    if (storedTheme !== 'light' && storedTheme !== 'dark') {
-      setTheme(getPreferredTheme())
+    if (!storedTheme || storedTheme === 'auto') {
+      setTheme('auto')
     }
   })
 
   window.addEventListener('DOMContentLoaded', () => {
-    showActiveTheme(getPreferredTheme())
+    setTheme(getPreferredTheme())
 
-    document.querySelectorAll('[data-bs-theme-value]')
-      .forEach(toggle => {
-        toggle.addEventListener('click', () => {
-          const theme = toggle.getAttribute('data-bs-theme-value')
-          setStoredTheme(theme)
+    const themeToggle = document.querySelector('#theme-toggle')
+    if (!themeToggle) {
+      return
+    }
 
-          requestAnimationFrame(() => {
-            setTheme(theme)
-            showActiveTheme(theme)
-          })
-        })
-      })
+    themeToggle.addEventListener('click', () => {
+      const currentTheme = resolveTheme(getPreferredTheme())
+      setStoredTheme(currentTheme === 'dark' ? 'light' : 'dark')
+      setTheme(getPreferredTheme())
+    })
   })
 })()

@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <style>
+        .blog-container {
+            max-width: 1320px;
+            margin: 28px auto;
+            padding: 0 12px;
+        }
+
+        .blog-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+            column-gap: 24px;
+        }
+
+        .blog-layout > main,
+        .blog-layout > aside {
+            min-width: 0;
+        }
+
+        .post-title {
+            font-size: 40px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .post-meta {
+            color: var(--bs-fg-3);
+            font-size: 16px;
+            font-style: italic;
+            margin-bottom: 12px;
+        }
+
+        .post-tags {
+            margin-bottom: 24px;
+        }
+
+        .post-tags .badge {
+            background-color: var(--bs-bg-3);
+            color: var(--bs-fg-1);
+            font-size: 12px;
+            margin-right: 4px;
+        }
+
+        .post-image {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--bs-fg-3);
+            font-size: 96px;
+            font-weight: 300;
+            margin-bottom: 25px;
+        }
+
+        .post-image img,
+        .post-image svg {
+            height: auto;
+            max-width: 100%;
+        }
+
+        .post-content {
+            font-size: 20px;
+            line-height: 1.5;
+        }
+
+        .post-content p {
+            margin-bottom: 25px;
+        }
+
+        .sidebar-card {
+            background-color: var(--bs-bg-1);
+            border: 1px solid var(--bs-border-color);
+            border-radius: 6px;
+            color: var(--bs-fg-body);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            background-color: var(--bs-bg-2);
+            border-bottom: 1px solid var(--bs-border-color);
+            padding: 10px 16px;
+            font-size: 16px;
+        }
+
+        .sidebar-body {
+            padding: 15px 16px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .sidebar-body a {
+            color: #000;
+            text-decoration: none;
+        }
+
+        .search-input {
+            height: 38px;
+        }
+
+        .search-button {
+            border-radius: 0 6px 6px 0;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 991.98px) {
+            .blog-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                margin-top: 25px;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .blog-container {
+                margin-top: 20px;
+                padding: 0 18px;
+            }
+
+            .post-title {
+                font-size: 30px;
+            }
+
+            .post-image {
+                height: 250px;
+                font-size: 60px;
+            }
+
+            .post-content {
+                font-size: 17px;
+            }
+
+        }
+    </style>
+
+    <div class="container-fluid blog-container">
+        <div class="blog-layout">
+
+            <!-- MAIN BLOG CONTENT -->
+            <main>
+
+                <!-- Blog Title -->
+                <h1 class="post-title">{{single_blog.title}}</h1>
+
+                <!-- Post Information -->
+                <div class="post-meta">
+                    Posted on {{single_blog.created_at|date:"F j, Y"}} by {{single_blog.author}}
+                </div>
+
+                <!-- Blog Tags -->
+                <div class="post-tags">
+                    <a class="badge" href="{% url 'posts_by_category' single_blog.category.id %}">
+                        {{single_blog.category.category_name}}
+                    </a>
+                </div>
+
+                <!-- Blog Image -->
+                <div class="post-image">
+                    {% if single_blog.featured_image %}
+                        <img src="{{ single_blog.featured_image.url }}" alt="{{ single_blog.title }}" width="900" height="400" loading="lazy" decoding="async" />
+                    {% else %}
+                        <svg aria-label="Placeholder: Thumbnail" class="bd-placeholder-img" width="900" height="400" xmlns="http://www.w3.org/2000/svg">
+                            <title>Placeholder</title>
+                            <rect width="100%" height="100%" fill="var(--bs-bg-3)"></rect>
+                            <text x="50%" y="50%" fill="var(--bs-fg-3)" dy=".3em">Thumbnail</text>
+                        </svg>
+                    {% endif %}
+                </div>
+
+                <!-- Blog Article -->
+                <div class="post-content">
+                    <p>{{single_blog.short_description}}</p>
+                    <p>{{single_blog.blog_body}}</p>
+                </div>
+            </main>
+
+            <aside class="sidebar">
+                <section class="sidebar-card" aria-labelledby="search-heading">
+                    <div class="sidebar-header" id="search-heading">Search</div>
+                    <div class="sidebar-body">
+                        <div class="input-group">
+                            <input class="form-control search-input" type="search" placeholder="Enter search term..." aria-label="Search">
+                            <button class="btn-solid theme-primary search-button" type="button">Go!</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sidebar-card" aria-labelledby="categories-heading">
+                    <div class="sidebar-header" id="categories-heading">Categories</div>
+                    <div class="sidebar-body">
+                        <div class="row">
+                            {% for category in categories %}
+                                <div class="col-6">
+                                    <a href="{% url 'posts_by_category' category.id %}">{{category.category_name}}</a>
+                                </div>
+                            {% empty %}
+                                <div class="col-12">No categories available.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </section>
+
+                {% comment %} <section class="sidebar-card" aria-labelledby="widget-heading">
+                    <div class="sidebar-header" id="widget-heading">Side Widget</div>
+                    <div class="sidebar-body">
+                        You can put anything you want inside of these side widgets. They are easy to use, and feature the Bootstrap 5 card component!
+                    </div>
+                </section> {% endcomment %}
+            </aside>
+        </div>
+    </div>
+{% endblock content %}

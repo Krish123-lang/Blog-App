@@ -63,7 +63,77 @@ class BlogStatusTests(SimpleTestCase):
         self.assertEqual(status_field.clean("Published", None), "Published")
 
 
+class BlogDetailSidebarTests(TestCase):
+    def test_blog_detail_renders_right_sidebar_and_category_link(self):
+        author = User.objects.create_user(username="sidebar-author")
+        category = Category.objects.create(category_name="Technology")
+        post = Blog.objects.create(
+            title="Sidebar post",
+            slug="sidebar-post",
+            category=category,
+            author=author,
+            short_description="Post description",
+            blog_body="Post body",
+            status="Published",
+        )
+
+        response = self.client.get(reverse("blogs", args=[post.slug]))
+
+        self.assertContains(response, 'class="blog-layout"')
+        self.assertContains(response, 'class="sidebar"')
+        self.assertContains(response, 'id="theme-toggle"')
+        self.assertContains(response, "Search")
+        self.assertContains(response, "Categories")
+        self.assertContains(response, "Side Widget")
+        self.assertContains(response, "var(--bs-bg-1)")
+        self.assertContains(
+            response,
+            f'href="{reverse("posts_by_category", args=[category.pk])}"',
+        )
+
+
 class CategoryPostPageTests(TestCase):
+    def test_blog_category_badge_opens_all_posts_in_category(self):
+        author = User.objects.create_user(username="category-author")
+        category = Category.objects.create(category_name="Technology")
+        other_category = Category.objects.create(category_name="Travel")
+        first_post = Blog.objects.create(
+            title="First technology post",
+            slug="first-technology-post",
+            category=category,
+            author=author,
+            short_description="First description",
+            blog_body="First body",
+            status="Published",
+        )
+        second_post = Blog.objects.create(
+            title="Second technology post",
+            slug="second-technology-post",
+            category=category,
+            author=author,
+            short_description="Second description",
+            blog_body="Second body",
+            status="Published",
+        )
+        Blog.objects.create(
+            title="Travel post",
+            slug="travel-post",
+            category=other_category,
+            author=author,
+            short_description="Travel description",
+            blog_body="Travel body",
+            status="Published",
+        )
+        category_url = reverse("posts_by_category", args=[category.pk])
+
+        detail_response = self.client.get(reverse("blogs", args=[first_post.slug]))
+        self.assertContains(detail_response, f'href="{category_url}"')
+
+        category_response = self.client.get(category_url)
+        self.assertContains(category_response, first_post.title)
+        self.assertContains(category_response, second_post.title)
+        self.assertNotContains(category_response, "Travel post")
+
     def test_category_navigation_opens_page_with_matching_posts(self):
         author = User.objects.create_user(username="author")
         category = Category.objects.create(category_name="Technology")
