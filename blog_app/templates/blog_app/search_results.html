@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main class="container py-4">
+  <h1>Search results</h1>
+
+  {% if query %}
+    <p class="fg-2">Results for "{{ query }}"</p>
+    {% for post in posts %}
+      <article class="py-3 border-bottom">
+        <h2 class="h4">
+          <a class="theme-inverse" href="{% url 'blogs' post.slug %}">{{ post.title }}</a>
+        </h2>
+        <p>{{ post.short_description|truncatewords:40 }}</p>
+        <p class="fg-2">{{ post.category.category_name }} | {{ post.created_at|date:"F j, Y" }}</p>
+      </article>
+    {% empty %}
+      <p role="status">No published posts match "{{ query }}".</p>
+    {% endfor %}
+  {% else %}
+    <p role="status">Enter a search term to find posts.</p>
+  {% endif %}
+</main>
+{% endblock content %}

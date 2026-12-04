@@ -178,18 +178,21 @@
             </main>
 
             <aside class="sidebar">
-                <section class="sidebar-card" aria-labelledby="search-heading">
+                {% comment %} <section class="sidebar-card" aria-labelledby="search-heading">
                     <div class="sidebar-header" id="search-heading">Search</div>
                     <div class="sidebar-body">
-                        <div class="input-group">
-                            <input class="form-control search-input" type="search" placeholder="Enter search term..." aria-label="Search">
-                            <button class="btn-solid theme-primary search-button" type="button">Go!</button>
-                        </div>
+                        <form class="live-search" action="{% url 'search_posts' %}" method="get" role="search" data-live-search data-suggestions-url="{% url 'search_suggestions' %}">
+                            <div class="input-group">
+                                <input id="sidebar-search-input" class="form-control search-input" type="search" name="q" placeholder="Enter search term..." aria-label="Search posts" autocomplete="off" aria-controls="sidebar-search-results" data-search-input>
+                                <button class="btn-solid theme-primary search-button" type="submit">Go!</button>
+                            </div>
+                            <div class="live-search-results bg-body border-keyline rounded" id="sidebar-search-results" aria-live="polite" data-search-results hidden></div>
+                        </form>
                     </div>
-                </section>
+                </section> {% endcomment %}
 
                 <section class="sidebar-card" aria-labelledby="categories-heading">
-                    <div class="sidebar-header" id="categories-heading">Categories</div>
+                    <div class="sidebar-header" id="categories-heading"><strong>Categories</strong></div>
                     <div class="sidebar-body">
                         <div class="row">
                             {% for category in categories %}

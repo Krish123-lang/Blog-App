@@ -1,5 +1,7 @@
-from django.http import HttpResponse
+from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.contrib import messages
 from .models import About, Blog, Category
 
@@ -45,4 +47,44 @@ def blogs(request, slug):
             "single_blog": single_blog,
             "categories": Category.objects.all(),
         },
+    )
+
+
+def _matching_published_posts(query):
+    return (
+        Blog.objects.filter(status="Published")
+        .filter(
+            Q(title__icontains=query)
+            | Q(short_description__icontains=query)
+            | Q(blog_body__icontains=query)
+            | Q(category__category_name__icontains=query)
+        )
+        .order_by("-created_at")
+    )
+
+
+def search_posts(request):
+    query = request.GET.get("q", "").strip()
+    posts = _matching_published_posts(query) if query else Blog.objects.none()
+    return render(
+        request,
+        "blog_app/search_results.html",
+        {"query": query, "posts": posts},
+    )
+
+
+def search_suggestions(request):
+    query = request.GET.get("q", "").strip()
+    posts = _matching_published_posts(query)[:8] if len(query) >= 2 else []
+    return JsonResponse(
+        {
+            "results": [
+                {
+                    "title": post.title,
+                    "url": reverse("blogs", args=[post.slug]),
+                    "description": post.short_description[:160],
+                }
+                for post in posts
+            ]
+        }
     )

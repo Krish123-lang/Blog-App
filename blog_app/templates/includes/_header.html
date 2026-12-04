@@ -10,6 +10,7 @@
     <title>Blog Template · Bootstrap v6.0</title>
     <link rel="canonical" href="https://getbootstrap.com/docs/6.0/examples/blog/"/>
     <script src="{% static 'assets/js/color-modes.js' %}"></script>
+    <script src="{% static 'assets/js/live-search.js' %}" defer></script>
     <link href="{% static 'assets/dist/css/bootstrap.min.css' %}" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css?family=Playfair+Display:700,900&amp;display=swap" rel="stylesheet"/>
     <link href="{% static 'assets/dist/css/blog.css' %}" rel="stylesheet" />
@@ -111,19 +112,21 @@
           <div class="col-4">
             <a class="blog-header-logo fg-emphasis-inverse text-decoration-none" href="{% url "home" %}" >Large</a>
           </div>
-          <div class="col-4 d-flex justify-content-end align-items-center">
+          <div class="col-8 d-flex justify-content-end align-items-center">
             <button id="theme-toggle" class="btn-outline theme-secondary btn-sm theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
               <svg class="bi" aria-hidden="true">
                 <use href="#moon-stars-fill"></use>
               </svg>
             </button>
-            <a class="theme-secondary" href="#" aria-label="Search" >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="mx-3" role="img" viewBox="0 0 24 24" >
-                <title>Search</title>
-                <circle cx="10.5" cy="10.5" r="7.5"></circle>
-                <path d="M21 21l-5.2-5.2"></path>
-              </svg>
-            </a>
+
+            <form class="live-search header-search" action="{% url 'search_posts' %}" method="get" role="search" data-live-search data-suggestions-url="{% url 'search_suggestions' %}">
+              <div class="input-group">
+                <input type="search" name="q" class="form-control form-control-sm" placeholder="Search posts..." aria-label="Search posts" autocomplete="off" aria-controls="header-search-results" data-search-input />
+                <button type="submit" class="btn-outline theme-secondary btn-sm">Search</button>
+              </div>
+              <div class="live-search-results bg-body border-keyline rounded" id="header-search-results" aria-live="polite" data-search-results hidden></div>
+            </form>
+
             <a class="btn-outline theme-secondary btn-sm" href="#">Sign up</a>
           </div>
         </div>

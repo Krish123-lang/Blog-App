@@ -63,6 +63,70 @@ class BlogStatusTests(SimpleTestCase):
         self.assertEqual(status_field.clean("Published", None), "Published")
 
 
+class BlogSearchTests(TestCase):
+    def setUp(self):
+        self.author = User.objects.create_user(username="search-author")
+        self.category = Category.objects.create(category_name="Search")
+
+    def create_post(self, title, body, status="Published"):
+        return Blog.objects.create(
+            title=title,
+            slug=title.lower().replace(" ", "-"),
+            category=self.category,
+            author=self.author,
+            short_description="Post description",
+            blog_body=body,
+            status=status,
+        )
+
+    def test_suggestions_search_published_post_content(self):
+        title_match = self.create_post("Django guide", "Web development")
+        body_match = self.create_post("Writing guide", "Learn Django search")
+        self.create_post("Django draft", "Hidden content", status="Draft")
+
+        response = self.client.get(reverse("search_suggestions"), {"q": "django"})
+
+        self.assertEqual(response.status_code, 200)
+        results = response.json()["results"]
+        self.assertEqual(
+            {result["title"] for result in results},
+            {title_match.title, body_match.title},
+        )
+        self.assertEqual(
+            {result["url"] for result in results},
+            {
+                reverse("blogs", args=[title_match.slug]),
+                reverse("blogs", args=[body_match.slug]),
+            },
+        )
+
+    def test_search_page_shows_matching_published_posts(self):
+        matching_post = self.create_post("Django guide", "Web development")
+        self.create_post("Other guide", "Unrelated content")
+        self.create_post("Django draft", "Hidden content", status="Draft")
+
+        response = self.client.get(reverse("search_posts"), {"q": "django"})
+
+        self.assertContains(response, matching_post.title)
+        self.assertNotContains(response, "Other guide")
+        self.assertNotContains(response, "Django draft")
+
+    def test_suggestions_wait_for_two_characters(self):
+        response = self.client.get(reverse("search_suggestions"), {"q": "d"})
+
+        self.assertEqual(response.json(), {"results": []})
+
+    def test_suggestions_match_category_name(self):
+        post = self.create_post("Technology guide", "Unrelated content")
+
+        response = self.client.get(reverse("search_suggestions"), {"q": "search"})
+
+        self.assertEqual(
+            [result["title"] for result in response.json()["results"]],
+            [post.title],
+        )
+
+
 class BlogDetailSidebarTests(TestCase):
     def test_blog_detail_renders_right_sidebar_and_category_link(self):
         author = User.objects.create_user(username="sidebar-author")
@@ -82,9 +146,10 @@ class BlogDetailSidebarTests(TestCase):
         self.assertContains(response, 'class="blog-layout"')
         self.assertContains(response, 'class="sidebar"')
         self.assertContains(response, 'id="theme-toggle"')
+        self.assertContains(response, 'id="sidebar-search-input"')
+        self.assertContains(response, 'data-suggestions-url="/search/suggestions/"')
         self.assertContains(response, "Search")
         self.assertContains(response, "Categories")
-        self.assertContains(response, "Side Widget")
         self.assertContains(response, "var(--bs-bg-1)")
         self.assertContains(
             response,
