@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main class="container">
+
+  {% comment %} {% for post in posts %}
+      {% if forloop.first %}
+      <div class="p-4 md:p-5 mb-4 rounded fg-emphasis-inverse bg-2 position-relative overflow-hidden">
+        {% if post.featured_image %}
+          <div class="position-absolute top-0 end-0 h-100" aria-hidden="true" style="width: 55%; -webkit-mask-image: linear-gradient(to right, transparent 0%, black 35%); mask-image: linear-gradient(to right, transparent 0%, black 35%);">
+            <img src="{{ post.featured_image.url }}" alt="" class="w-100 h-100" fetchpriority="high" decoding="async" style="object-fit: cover;"/>
+          </div>
+        {% endif %}
+        <div class="lg:col-6 px-0 position-relative">
+          <h1 class="fs-5xl fw-light fst-italic">{{post.title}} </h1>
+          <p class="fs-lg fw-light my-3">{{post.short_description | truncatewords:25}}</p>
+          <p class="fs-lg fw-light mb-0">
+            <a href="#" class="fg-emphasis-inverse fw-bold">Continue reading...</a>
+          </p>
+        </div>
+      </div>
+      {% endif %}
+  {% endfor %} {% endcomment %}
+
+  <div class="row mb-2">
+
+    {% if messages %}
+      <ul class="messages">
+          {% for message in messages %}
+          <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>
+          <p class="fg-danger">
+            {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}Important: {% endif %}
+            {{ message }}
+          </p>
+          </li>
+          {% endfor %}
+      </ul>
+    {% endif %}
+    
+    <h3 class="text-uppercase text-warning" style="letter-spacing: 2px;">Category: {{category.category_name}} </h3>
+
+    {% if posts %}
+      {% for post in posts %}
+          <div class="md:col-6">
+            
+            <div class="row g-0 border rounded overflow-hidden md:flex-row mb-4 shadow-sm h-md-250 position-relative">
+              <div class="col p-4 d-flex flex-column position-static">
+                <strong class="d-inline-block mb-2 fg-emphasis-primary">{{post.category.category_name}}</strong>
+                <h3 class="mb-0">{{post.title}}</h3>
+                <div class="mb-1 fg-2">{{post.author}} | {{post.created_at | timesince}} ago</div>
+                <p class="card-text mb-auto">{{post.short_description | truncatewords:25}}</p>
+                <a href="#" class="icon-link gap-1 icon-link-hover stretched-link">Continue reading<svg class="bi" aria-hidden="true"><use href="#chevron-right"></use></svg></a>
+              </div>
+              <div class="col-auto d-none lg:d-block">
+                {% if post.featured_image %}
+                  <img src="{{ post.featured_image.url }}" alt="{{ post.title }}" width="200" height="250" loading="lazy" decoding="async" style="object-fit: cover;" />
+                {% else %}
+                  <svg aria-label="Placeholder: Thumbnail" class="bd-placeholder-img" height="250" preserveAspectRatio="xMidYMid slice" role="img" width="200" xmlns="http://www.w3.org/2000/svg">
+                    <title>Placeholder</title>
+                    <rect width="100%" height="100%" fill="#55595c"></rect>
+                    <text x="50%" y="50%" fill="#eceeef" dy=".3em">Thumbnail</text>
+                  </svg>
+                {% endif %}
+              </div>
+            </div>
+
+          </div>
+      {% endfor %}
+    {% else %}
+      <p class="text-danger">No posts found in this category.</p>
+    {% endif %}
+
+  </div>
+</main>
+{% endblock content %}

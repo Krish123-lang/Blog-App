@@ -1,9 +1,19 @@
 from datetime import datetime
 from types import SimpleNamespace
 
+from django.contrib.auth.models import User
 from django.template.loader import render_to_string
-from django.test import SimpleTestCase
-from .models import Blog
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+
+from .models import Blog, Category
+
+
+class PageLayoutTests(SimpleTestCase):
+    def test_footer_renders_after_main_content(self):
+        html = render_to_string("blog_app/index.html", {"featured_posts": []})
+
+        self.assertLess(html.index("<main"), html.index("<h1>Footer</h1>"))
 
 
 class FeaturedPostImageTests(SimpleTestCase):
@@ -50,3 +60,26 @@ class BlogStatusTests(SimpleTestCase):
         status_field = Blog._meta.get_field("status")
 
         self.assertEqual(status_field.clean("Published", None), "Published")
+
+
+class CategoryPostPageTests(TestCase):
+    def test_category_navigation_opens_page_with_matching_posts(self):
+        author = User.objects.create_user(username="author")
+        category = Category.objects.create(category_name="Technology")
+        post = Blog.objects.create(
+            title="Category post",
+            slug="category-post",
+            category=category,
+            author=author,
+            short_description="Post description",
+            blog_body="Post body",
+            status="Published",
+        )
+        category_url = reverse("posts_by_category", args=[category.pk])
+
+        home_response = self.client.get(reverse("home"))
+        self.assertContains(home_response, f'href="{category_url}"')
+
+        category_response = self.client.get(category_url)
+        self.assertContains(category_response, post.title)
+        self.assertContains(category_response, f'href="{category_url}"')

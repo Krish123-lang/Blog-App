@@ -1,5 +1,6 @@
-{% load static %}
-{% include "includes/_header.html" %}
+{% extends "base.html" %}
+
+{% block content %}
 <main class="container">
 
   {% for post in featured_posts %}
@@ -87,10 +88,9 @@
       </div>
       {% endfor %}
     </div>
-    
+
     {% include "includes/_sidebar.html" %}
 
   </div>
 </main>
-
-{% include "includes/_footer.html" %}
+{% endblock content %}

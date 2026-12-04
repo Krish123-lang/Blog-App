@@ -1,5 +1,6 @@
+from django.http import HttpResponse
 from django.shortcuts import render
-
+from django.contrib import messages
 from blog_app.models import Blog, Category
 
 # Create your views here.
@@ -15,3 +16,20 @@ def index(request):
         "posts": posts
     }
     return render(request, "blog_app/index.html", context=context)
+
+
+def posts_by_category(request, category_id):
+    posts = Blog.objects.filter(status="Published", category=category_id)
+    
+    try:
+        category = Category.objects.get(id=category_id)
+    except Category.DoesNotExist:
+        messages.error(request, "Category does not exist.")
+        return render(request, "blog_app/posts_by_category.html")
+
+    context = {
+        "posts": posts,
+        "category": category,
+        "categories": Category.objects.all(),
+    }
+    return render(request, "blog_app/posts_by_category.html", context=context)
