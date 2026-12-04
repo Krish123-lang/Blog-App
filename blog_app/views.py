@@ -1,7 +1,7 @@
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.contrib import messages
-from blog_app.models import Blog, Category
+from .models import About, Blog, Category
 
 # Create your views here.
 
@@ -9,9 +9,13 @@ from blog_app.models import Blog, Category
 def index(request):
     featured_posts = Blog.objects.filter(is_featured=True, status="Published").order_by("-updated_at")
     posts = Blog.objects.filter(is_featured=False, status="Published")
+    recent_posts = Blog.objects.filter(status="Published").order_by("-created_at")[:3]
+    about=About.objects.first()
     context = {
         "featured_posts": featured_posts,
-        "posts": posts
+        "posts": posts,
+        "recent_posts": recent_posts,
+        "about": about,
     }
     return render(request, "blog_app/index.html", context=context)
 
@@ -28,6 +32,7 @@ def posts_by_category(request, category_id):
     context = {
         "posts": posts,
         "category": category,
+        "active_category_id": category.id,
     }
     return render(request, "blog_app/posts_by_category.html", context=context)
 

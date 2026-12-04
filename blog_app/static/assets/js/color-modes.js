@@ -3,12 +3,13 @@
 
   const getStoredTheme = () => localStorage.getItem('theme')
   const setStoredTheme = theme => localStorage.setItem('theme', theme)
+  const colorSchemePreference = window.matchMedia('(prefers-color-scheme: dark)')
 
   const getPreferredTheme = () => getStoredTheme() || 'auto'
 
   const resolveTheme = theme => {
     if (theme === 'auto') {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      return colorSchemePreference.matches ? 'dark' : 'light'
     }
 
     return theme
@@ -33,31 +34,34 @@
 
   const setTheme = theme => {
     const resolvedTheme = resolveTheme(theme)
-    document.documentElement.setAttribute('data-bs-theme', resolvedTheme)
+    if (document.documentElement.getAttribute('data-bs-theme') !== resolvedTheme) {
+      document.documentElement.setAttribute('data-bs-theme', resolvedTheme)
+    }
     updateThemeToggle(resolvedTheme)
   }
 
   setTheme(getPreferredTheme())
 
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  colorSchemePreference.addEventListener('change', () => {
     const storedTheme = getStoredTheme()
     if (!storedTheme || storedTheme === 'auto') {
       setTheme('auto')
     }
   })
 
-  window.addEventListener('DOMContentLoaded', () => {
-    setTheme(getPreferredTheme())
-
-    const themeToggle = document.querySelector('#theme-toggle')
+  document.addEventListener('click', event => {
+    const themeToggle = event.target instanceof Element ? event.target.closest('#theme-toggle') : null
     if (!themeToggle) {
       return
     }
 
-    themeToggle.addEventListener('click', () => {
-      const currentTheme = resolveTheme(getPreferredTheme())
-      setStoredTheme(currentTheme === 'dark' ? 'light' : 'dark')
-      setTheme(getPreferredTheme())
-    })
+    const currentTheme = document.documentElement.getAttribute('data-bs-theme')
+    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark'
+    setStoredTheme(nextTheme)
+    setTheme(nextTheme)
+  })
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateThemeToggle(document.documentElement.getAttribute('data-bs-theme'))
   })
 })()

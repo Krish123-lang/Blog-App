@@ -93,6 +93,37 @@ class BlogDetailSidebarTests(TestCase):
 
 
 class CategoryPostPageTests(TestCase):
+    def test_sidebar_links_and_category_active_state(self):
+        author = User.objects.create_user(username="navigation-author")
+        category = Category.objects.create(category_name="Technology")
+        post = Blog.objects.create(
+            title="Recent post",
+            slug="recent-post",
+            category=category,
+            author=author,
+            short_description="Post description",
+            blog_body="Post body",
+            status="Published",
+        )
+        post_url = reverse("blogs", args=[post.slug])
+
+        home_response = self.client.get(reverse("home"))
+        home_html = home_response.content.decode()
+        self.assertEqual(home_html.count("nav-link theme-inverse active"), 0)
+        self.assertEqual(home_html.count(f'href="{post_url}"'), 2)
+        self.assertEqual(home_response.context["recent_posts"].count(), 1)
+        self.assertContains(home_response, 'href="https://github.com/"')
+        self.assertContains(home_response, 'href="https://www.linkedin.com/"')
+        self.assertContains(home_response, 'href="https://www.facebook.com/"')
+
+        category_response = self.client.get(
+            reverse("posts_by_category", args=[category.pk])
+        )
+        self.assertEqual(
+            category_response.content.decode().count("nav-link theme-inverse active"),
+            1,
+        )
+
     def test_blog_category_badge_opens_all_posts_in_category(self):
         author = User.objects.create_user(username="category-author")
         category = Category.objects.create(category_name="Technology")
