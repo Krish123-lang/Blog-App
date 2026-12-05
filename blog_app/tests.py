@@ -1,12 +1,18 @@
-from datetime import datetime
+from datetime import datetime, timedelta
+from io import BytesIO
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.contrib.auth.models import User
+from django.test import override_settings
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils import timezone
+from PIL import Image
 
-from .models import Blog, Category
+from .models import Blog, Category, Comment, UserProfile
 
 
 class PageLayoutTests(SimpleTestCase):
@@ -137,6 +143,24 @@ class AuthenticationFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Invalid email or password.")
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_login_returns_to_safe_next_url(self):
+        User.objects.create_user(
+            username="nextmember",
+            email="next@example.com",
+            password=self.password,
+        )
+
+        response = self.client.post(
+            f"{reverse('login')}?next=/blogs/return-here/",
+            {"email": "next@example.com", "password": self.password},
+        )
+
+        self.assertRedirects(
+            response,
+            "/blogs/return-here/",
+            fetch_redirect_response=False,
+        )
 
     def test_logout_requires_post_and_clears_session(self):
         user = User.objects.create_user(
@@ -363,3 +387,280 @@ class CategoryPostPageTests(TestCase):
 
         self.assertContains(response, "Category does not exist.")
         self.assertContains(response, f'href="{available_category_url}"')
+
+
+class RecentArticlesOrderingTests(TestCase):
+    def test_homepage_orders_recent_articles_newest_first_below_featured_posts(self):
+        author = User.objects.create_user(username="recent-author")
+        category = Category.objects.create(category_name="Recent")
+        older_post = Blog.objects.create(
+            title="Older article",
+            slug="older-article",
+            category=category,
+            author=author,
+            short_description="Older description",
+            blog_body="Older body",
+            status="Published",
+        )
+        newest_post = Blog.objects.create(
+            title="Newest article",
+            slug="newest-article",
+            category=category,
+            author=author,
+            short_description="Newest description",
+            blog_body="Newest body",
+            status="Published",
+        )
+        featured_post = Blog.objects.create(
+            title="Featured article",
+            slug="featured-article",
+            category=category,
+            author=author,
+            short_description="Featured description",
+            blog_body="Featured body",
+            status="Published",
+            is_featured=True,
+        )
+        Blog.objects.filter(pk=older_post.pk).update(
+            created_at=timezone.now() - timedelta(days=2)
+        )
+        Blog.objects.filter(pk=newest_post.pk).update(
+            created_at=timezone.now() - timedelta(days=1)
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(
+            list(response.context["posts"].values_list("pk", flat=True)),
+            [newest_post.pk, older_post.pk],
+        )
+        html = response.content.decode()
+        self.assertLess(html.index("Featured Posts"), html.index("Recent Articles"))
+        self.assertLess(html.index("Newest article"), html.index("Older article"))
+        self.assertContains(response, featured_post.title)
+
+
+class DashboardPostManagementTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="post-owner")
+        self.other_user = User.objects.create_user(username="other-user")
+        self.category = Category.objects.create(category_name="Dashboard")
+
+    def create_post(self, author=None, slug="dashboard-post"):
+        return Blog.objects.create(
+            title="Dashboard post",
+            slug=slug,
+            category=self.category,
+            author=author or self.owner,
+            short_description="Post description",
+            blog_body="Post body",
+            status="Draft",
+        )
+
+    def test_post_crud_is_limited_to_authenticated_owner(self):
+        post = self.create_post()
+        self.assertEqual(
+            self.client.get(reverse("post_list")).status_code,
+            302,
+        )
+
+        self.client.force_login(self.other_user)
+        self.assertEqual(
+            self.client.get(reverse("post_update", args=[post.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(reverse("post_delete", args=[post.pk])).status_code,
+            404,
+        )
+
+        self.client.force_login(self.owner)
+        dashboard_response = self.client.get(reverse("dashboard"))
+        self.assertContains(dashboard_response, "Recently updated posts")
+        self.assertContains(dashboard_response, "Dashboard post")
+        self.assertContains(dashboard_response, 'class="dashboard-layout"')
+        self.assertContains(dashboard_response, 'class="dashboard-sidebar-column"')
+        self.assertContains(dashboard_response, 'class="dashboard-content"')
+        self.assertContains(dashboard_response, 'class="dashboard-stat-grid"')
+        self.assertNotContains(dashboard_response, 'href="/dashboard/posts/create/"')
+        post_list_response = self.client.get(reverse("post_list"))
+        self.assertContains(post_list_response, "Dashboard post")
+        self.assertContains(post_list_response, reverse("post_create"))
+        create_page = self.client.get(reverse("post_create"))
+        self.assertContains(create_page, "Create post")
+        self.assertNotContains(create_page, 'name="slug"')
+        self.assertContains(
+            self.client.get(reverse("post_delete", args=[post.pk])),
+            "Delete post",
+        )
+
+        create_response = self.client.post(
+            reverse("post_create"),
+            {
+                "title": "New post",
+                "category": self.category.pk,
+                "short_description": "Description",
+                "blog_body": "Body",
+                "status": "Published",
+            },
+        )
+        self.assertRedirects(create_response, reverse("post_list"))
+        created_post = Blog.objects.get(slug="new-post")
+        self.assertEqual(created_post.author, self.owner)
+
+        update_response = self.client.post(
+            reverse("post_update", args=[created_post.pk]),
+            {
+                "title": "Updated post",
+                "category": self.category.pk,
+                "short_description": "Description",
+                "blog_body": "Body",
+                "status": "Draft",
+            },
+        )
+        self.assertRedirects(update_response, reverse("post_list"))
+        created_post.refresh_from_db()
+        self.assertEqual(created_post.title, "Updated post")
+
+        delete_response = self.client.post(reverse("post_delete", args=[created_post.pk]))
+        self.assertRedirects(delete_response, reverse("post_list"))
+        self.assertFalse(Blog.objects.filter(pk=created_post.pk).exists())
+
+    def test_blank_slug_is_generated_and_post_links_work(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            reverse("post_create"),
+            {
+                "title": "Sports News!",
+                "slug": "",
+                "category": self.category.pk,
+                "short_description": "Description",
+                "blog_body": "Body",
+                "status": "Published",
+            },
+        )
+
+        self.assertRedirects(response, reverse("post_list"))
+        post = Blog.objects.get(title="Sports News!")
+        self.assertEqual(post.slug, "sports-news")
+
+        home_response = self.client.get(reverse("home"))
+        self.assertContains(home_response, reverse("blogs", args=[post.slug]))
+
+        category_response = self.client.get(
+            reverse("posts_by_category", args=[self.category.pk])
+        )
+        self.assertContains(category_response, reverse("blogs", args=[post.slug]))
+
+    def test_blank_slug_gets_unique_value_from_model(self):
+        self.create_post(slug="dashboard-post")
+        post = self.create_post(slug="")
+
+        self.assertEqual(post.slug, "dashboard-post-2")
+
+
+class CommentAuthorizationTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="comment-post-owner")
+        self.commenter = User.objects.create_user(username="comment-author")
+        self.other_user = User.objects.create_user(username="comment-outsider")
+        self.category = Category.objects.create(category_name="Comments")
+        self.post = Blog.objects.create(
+            title="Comment target",
+            slug="comment-target",
+            category=self.category,
+            author=self.owner,
+            short_description="Description",
+            blog_body="Body",
+            status="Published",
+        )
+
+    def test_comment_create_edit_and_delete_permissions(self):
+        comment_url = reverse("add_comment", args=[self.post.slug])
+        self.assertEqual(
+            self.client.post(comment_url, {"content": "Hello"}).status_code,
+            302,
+        )
+        self.client.force_login(self.commenter)
+        self.client.post(comment_url, {"content": "First comment"})
+        comment = Comment.objects.get()
+        self.assertEqual(comment.user, self.commenter)
+
+        self.client.force_login(self.other_user)
+        self.assertEqual(
+            self.client.get(reverse("edit_comment", args=[comment.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(reverse("delete_comment", args=[comment.pk])).status_code,
+            403,
+        )
+
+        self.client.force_login(self.commenter)
+        self.assertContains(
+            self.client.get(reverse("edit_comment", args=[comment.pk])),
+            "Edit comment",
+        )
+        edit_response = self.client.post(
+            reverse("edit_comment", args=[comment.pk]),
+            {"content": "Edited comment"},
+        )
+        self.assertRedirects(edit_response, reverse("blogs", args=[self.post.slug]))
+        comment.refresh_from_db()
+        self.assertEqual(comment.content, "Edited comment")
+
+        self.client.force_login(self.owner)
+        delete_response = self.client.post(reverse("delete_comment", args=[comment.pk]))
+        self.assertRedirects(delete_response, reverse("blogs", args=[self.post.slug]))
+        self.assertFalse(Comment.objects.filter(pk=comment.pk).exists())
+
+    def test_comment_form_only_appears_for_signed_in_users(self):
+        anonymous_response = self.client.get(reverse("blogs", args=[self.post.slug]))
+        self.assertContains(anonymous_response, "Log in")
+        self.assertNotContains(anonymous_response, "Add comment")
+
+        self.client.force_login(self.commenter)
+        authenticated_response = self.client.get(reverse("blogs", args=[self.post.slug]))
+        self.assertContains(authenticated_response, "Add comment")
+
+
+class ProfileUpdateTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="profile-user",
+            email="old@example.com",
+        )
+        self.media_dir = TemporaryDirectory()
+        self.addCleanup(self.media_dir.cleanup)
+        self.settings_override = override_settings(MEDIA_ROOT=self.media_dir.name)
+        self.settings_override.enable()
+        self.addCleanup(self.settings_override.disable)
+
+    def make_image(self):
+        image_bytes = BytesIO()
+        Image.new("RGB", (2, 2), color="blue").save(image_bytes, format="PNG")
+        return SimpleUploadedFile("profile.png", image_bytes.getvalue(), content_type="image/png")
+
+    def test_profile_updates_account_bio_and_picture(self):
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("profile")), "Your profile")
+        response = self.client.post(
+            reverse("profile"),
+            {
+                "first_name": "Ada",
+                "last_name": "Lovelace",
+                "email": "ada@example.com",
+                "bio": "Writes about code.",
+                "picture": self.make_image(),
+            },
+        )
+
+        self.assertRedirects(response, reverse("profile"))
+        self.user.refresh_from_db()
+        profile = UserProfile.objects.get(user=self.user)
+        self.assertEqual(self.user.first_name, "Ada")
+        self.assertEqual(self.user.email, "ada@example.com")
+        self.assertEqual(profile.bio, "Writes about code.")
+        self.assertTrue(profile.picture)
+        profile_page = self.client.get(reverse("profile"))
+        self.assertContains(profile_page, profile.picture.url)

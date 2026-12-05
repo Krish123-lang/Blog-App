@@ -1,0 +1,23 @@
+<div class="dashboard-table-card card">
+    <div class="table-responsive">
+        <table class="dashboard-table table table-striped align-middle mb-0">
+            <thead><tr><th scope="col">Post</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Updated</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+                {% for post in posts %}
+                    <tr>
+                        <td>{{ post.title }}</td>
+                        <td>{{ post.category.category_name }}</td>
+                        <td>{{ post.status }}</td>
+                        <td>{{ post.updated_at|date:"M j, Y" }}</td>
+                        <td class="text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'post_update' post.id %}">Edit</a>
+                            <a class="btn btn-sm btn-outline-danger" href="{% url 'post_delete' post.id %}">Delete</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center py-4">No posts yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

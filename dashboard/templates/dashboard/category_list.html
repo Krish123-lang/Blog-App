@@ -1,6 +1,31 @@
 {% extends "base.html" %}
 
 {% block content %}
-{% include "dashboard/_sidebarDash.html" %}
+<main class="container dashboard-page">
+    <div class="dashboard-layout">
+        {% include "dashboard/_sidebarDash.html" %}
+        <section class="dashboard-content">
+            <h1 class="h2 mb-4">Categories</h1>
+            <div class="dashboard-table-card card">
+                <div class="table-responsive">
+                    <table class="dashboard-table table table-striped mb-0">
+                        <thead><tr><th scope="col">Category</th><th scope="col">Created</th><th scope="col">Posts</th></tr></thead>
+                        <tbody>
+                            {% for category in categories %}
+                                <tr>
+                                    <td>{{ category.category_name }}</td>
+                                    <td>{{ category.created_at|date:"M j, Y" }}</td>
+                                    <td>{{ category.blog_set.count }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="3" class="text-center py-4">No categories found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
 
 {% endblock content %}

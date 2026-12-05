@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<main class="container py-4">
+    <h1 class="h2">Edit comment</h1>
+    <form method="post" class="comment-edit-card card card-body">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <div class="d-flex gap-2">
+            <button class="btn-outline theme-secondary btn-sm" type="submit">Save comment</button>
+            <a class="btn-outline theme-secondary btn-sm" href="{% url 'blogs' comment.blog.slug %}">Cancel</a>
+        </div>
+    </form>
+</main>
+{% endblock content %}

@@ -2,33 +2,28 @@
 
 {% block content %}
 
-<div class="row">
-    {% include "dashboard/_sidebarDash.html" %}
-    
-    {% comment %} Right sidebar {% endcomment %}
-    <div class="col-md-9">
-        <div class="row">
-
-            <div class="col">
-                <div class="card border-default mb-3">
-                    <div class="card-header text-center text-uppercase font-weight-bold">All Categories</div>
-                    <div class="card-body text-dark">
-                        <h5 class="card-title text-center">{{ category_count}}</h5>
-                    </div>
-                </div>
+<main class="container dashboard-page">
+    <div class="dashboard-layout">
+        {% include "dashboard/_sidebarDash.html" %}
+        <section class="dashboard-content">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            <h1 class="h2 mb-4">Dashboard</h1>
+            <div class="dashboard-stat-grid">
+                <div class="dashboard-stat-card card"><div class="card-body"><h2 class="h6">Your posts</h2><p class="display-6 mb-0">{{ post_count }}</p></div></div>
+                <div class="dashboard-stat-card card"><div class="card-body"><h2 class="h6">Published</h2><p class="display-6 mb-0">{{ published_count }}</p></div></div>
+                <div class="dashboard-stat-card card"><div class="card-body"><h2 class="h6">Drafts</h2><p class="display-6 mb-0">{{ draft_count }}</p></div></div>
             </div>
 
-            <div class="col">
-                <div class="card border-default mb-3">
-                    <div class="card-header text-center text-uppercase font-weight-bold">All Posts</div>
-                    <div class="card-body text-dark">
-                        <h5 class="card-title text-center">{{ post_count }}</h5>
-                    </div>
-                </div>
+            <div class="mt-5 mb-3">
+                <h2 class="h4 mb-0">Recently updated posts</h2>
             </div>
-
-        </div>
+            {% include "dashboard/_post_table.html" with posts=recent_posts %}
+        </section>
     </div>
-</div>
+</main>
 
 {% endblock content %}

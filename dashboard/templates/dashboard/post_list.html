@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main class="container dashboard-page">
+    <div class="dashboard-layout">
+        {% include "dashboard/_sidebarDash.html" %}
+        <section class="dashboard-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h2 mb-0">Your posts</h1>
+                <a class="btn-outline theme-secondary btn-sm" href="{% url 'post_create' %}">Create post</a>
+            </div>
+            {% if messages %}
+                {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>{% endfor %}
+            {% endif %}
+            {% include "dashboard/_post_table.html" with posts=posts %}
+        </section>
+    </div>
+</main>
+{% endblock content %}

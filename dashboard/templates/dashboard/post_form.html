@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<main class="container dashboard-page">
+    <div class="dashboard-layout">
+        {% include "dashboard/_sidebarDash.html" %}
+        <section class="dashboard-content">
+            <h1 class="h2 mb-4">{{ page_title }}</h1>
+            <form method="post" enctype="multipart/form-data" class="dashboard-form-card card card-body">
+                {% csrf_token %}
+                {{ form|crispy }}
+                <div class="d-flex gap-2">
+                    <button class="btn-outline theme-secondary btn-sm" type="submit">Save post</button>
+                    <a class="btn-outline theme-secondary btn-sm" href="{% url 'post_list' %}">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </div>
+</main>
+{% endblock content %}

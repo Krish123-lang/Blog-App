@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load crispy_forms_tags %}
 
 {% block content %}
     <style>
@@ -146,6 +147,11 @@
 
             <!-- MAIN BLOG CONTENT -->
             <main>
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
 
                 <!-- Blog Title -->
                 <h1 class="post-title">{{single_blog.title}}</h1>
@@ -180,6 +186,37 @@
                     <p>{{single_blog.short_description}}</p>
                     <p>{{single_blog.blog_body}}</p>
                 </div>
+
+                <section class="mt-5" aria-labelledby="comments-heading">
+                    <h2 class="h3" id="comments-heading">Comments ({{ comments|length }})</h2>
+                    {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'add_comment' single_blog.slug %}" class="comment-form mb-4">
+                            {% csrf_token %}
+                            {{ comment_form|crispy }}
+                            <button class="btn-outline theme-secondary btn-sm" type="submit">Add comment</button>
+                        </form>
+                    {% else %}
+                        <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a> to comment.</p>
+                    {% endif %}
+
+                    {% for comment in comments %}
+                        <article class="comment-item py-3">
+                            <p class="mb-1"><strong>{{ comment.user.get_full_name|default:comment.user.username }}</strong> · {{ comment.created_at|date:"M j, Y H:i" }}</p>
+                            <p>{{ comment.content|linebreaksbr }}</p>
+                            {% if user == comment.user %}
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_comment' comment.id %}">Edit</a>
+                            {% endif %}
+                            {% if user == comment.user or user == single_blog.author %}
+                                <form method="post" action="{% url 'delete_comment' comment.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                </form>
+                            {% endif %}
+                        </article>
+                    {% empty %}
+                        <p>No comments yet.</p>
+                    {% endfor %}
+                </section>
             </main>
 
             <aside class="sidebar">

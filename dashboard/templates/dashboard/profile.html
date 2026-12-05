@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<main class="container dashboard-page">
+    <div class="dashboard-layout">
+        {% include "dashboard/_sidebarDash.html" %}
+        <section class="dashboard-content">
+            <h1 class="h2 mb-4">Your profile</h1>
+            {% if messages %}
+                {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>{% endfor %}
+            {% endif %}
+            <form method="post" enctype="multipart/form-data" class="dashboard-form-card card card-body">
+                {% csrf_token %}
+                {% if profile_form.instance.picture %}
+                    <div class="mb-3"><img src="{{ profile_form.instance.picture.url }}" alt="Current profile picture" class="dashboard-profile-picture rounded-circle"></div>
+                {% endif %}
+                {{ account_form|crispy }}
+                {{ profile_form|crispy }}
+                <button class="btn btn-primary align-self-start" type="submit">Save profile</button>
+            </form>
+        </section>
+    </div>
+</main>
+{% endblock content %}

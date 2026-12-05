@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main class="container dashboard-page">
+    <div class="dashboard-layout">
+        {% include "dashboard/_sidebarDash.html" %}
+        <section class="dashboard-content">
+            <div class="dashboard-form-card card card-body">
+                <h1 class="h2">Delete post</h1>
+                <p>Delete "{{ post.title }}" permanently?</p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-danger btn-sm" type="submit">Delete post</button>
+                    <a class="btn-outline theme-secondary btn-sm" href="{% url 'post_list' %}">Cancel</a>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+{% endblock content %}
