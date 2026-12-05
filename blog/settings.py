@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "blog_app",
     "crispy_forms",
     "crispy_bootstrap5",
+    "dashboard",
 ]
 
 MIDDLEWARE = [
